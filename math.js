@@ -44,18 +44,31 @@ function packBatch(fixed,n,piece,stock,kerf){
  let best=null,score=Infinity;for(const [count,node] of dp[A][B]){const total=count+Math.ceil(Math.max(0,n-node.cap)/per);if(total<score){score=total;best=node;}}
  if(!best)return greedy();const bins=[];for(let node=best;node?.pat;node=node.prev){const p=node.pat;bins.push({cuts:[...Array(p.i).fill(a),...Array(p.j).fill(b)],used:p.used});}return finish(bins,true);
 }
-function grade({w,h,q,d,g,stock,kerf,angle,same=false,qty=1}){
+function grade({w,h,q,d,g,stock,kerf,angle,same=false,qty=1,reinforceEvery=0}){
  if(!positive(w,h,q,d,stock)||w<=2*q||h<=2*q)fail('O quadro precisa ter espaço interno positivo.');
- const wi=w-2*q,hi=h-2*q,{n,gap}=fit(wi,d,g);
+ const wi=w-2*q,hi=h-2*q;
+ if(w+kerf>stock+1e-8||!Number.isFinite(reinforceEvery)||reinforceEvery<0)fail('Confira o comprimento da barra e o intervalo dos reforços.');
+ const posts=[],bays=[];let start=q;
+ if(reinforceEvery>0){
+  if(w/reinforceEvery>10000)fail('Quantidade de reforços muito grande.');
+  for(let x=reinforceEvery;x<w-q;x+=reinforceEvery){
+   if(x-q/2>start+1e-8&&x+q/2<w-q-1e-8){
+    const end=x-q/2;bays.push({start,width:end-start,...fit(end-start,d,g)});
+    posts.push(x);start=x+q/2;
+   }
+  }
+ }
+ bays.push({start,width:w-q-start,...fit(w-q-start,d,g)});
+ const n=bays.reduce((s,b)=>s+b.n,0),gap=Math.max(...bays.map(b=>b.gap)),reinforcements=posts.length;
  const fixed=[w,w,angle===45?h:hi,angle===45?h:hi];
- if(!Number.isInteger(qty)||qty<1||qty>50||qty*(n+4)>20000)fail('Informe de 1 a 50 grades, com até 20.000 peças no total.');
- const all=Array.from({length:qty},()=>fixed).flat(),totalN=n*qty,method=qty===1?pack:packBatch;
- const frame=method(all,same?totalN:0,hi,stock,kerf),infill=same?null:pack([],totalN,hi,stock,kerf);
- const single=qty>1?pack(fixed,same?n:0,hi,stock,kerf).count+(same?0:pack([],n,hi,stock,kerf).count):frame.count+(infill?.count||0);
+ if(!Number.isInteger(qty)||qty<1||qty>50||qty*(n+4+reinforcements)>20000)fail('Informe de 1 a 50 grades, com até 20.000 peças no total.');
+ const all=Array.from({length:qty},()=>fixed).flat(),totalN=n*qty,totalReinforcements=reinforcements*qty,method=qty===1?pack:packBatch;
+ const frame=method(all,totalReinforcements+(same?totalN:0),hi,stock,kerf),infill=same?null:pack([],totalN,hi,stock,kerf);
+ const single=qty>1?pack(fixed,reinforcements+(same?n:0),hi,stock,kerf).count+(same?0:pack([],n,hi,stock,kerf).count):frame.count+(infill?.count||0);
  const total=frame.count+(infill?.count||0);
  // Never use more bars than the valid plan for individual grades.
- if(qty>1&&total>single*qty){const f=pack(fixed,same?n:0,hi,stock,kerf);frame.plan=Array.from({length:qty},()=>f.plan).flat();frame.count=f.count*qty;frame.remaining=f.remaining*qty;frame.optimal=false;}
- return {wi,hi,n,totalN,qty,gap,fixed,frame,infill,total:frame.count+(infill?.count||0),optimal:frame.optimal!==false,saved:single*qty-frame.count-(infill?.count||0)};
+ if(qty>1&&total>single*qty){const f=pack(fixed,reinforcements+(same?n:0),hi,stock,kerf);frame.plan=Array.from({length:qty},()=>f.plan).flat();frame.count=f.count*qty;frame.remaining=f.remaining*qty;frame.optimal=false;}
+ return {wi,hi,n,totalN,qty,gap,fixed,posts,bays,reinforcements,totalReinforcements,frame,infill,total:frame.count+(infill?.count||0),optimal:frame.optimal!==false,saved:single*qty-frame.count-(infill?.count||0)};
 }
 function compass({w,left,right,d,g,flat,thick,hole}){
  if(!positive(w,d,flat,thick,hole)||!Number.isFinite(left)||!Number.isFinite(right)||left<0||right<0||hole<d||hole>flat||w<=left+right)fail('Confira as dimensões, as laterais e o diâmetro do furo.');
