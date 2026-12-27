@@ -4,7 +4,7 @@ const positive=(...v)=>v.every(x=>Number.isFinite(x)&&x>0);
 const fit=(w,d,g)=>{if(!positive(w,d)||!Number.isFinite(g)||g<0)fail('Confira as medidas e o espaçamento.');const n=Math.max(0,Math.ceil((w-g)/(d+g)-1e-10));if(n*d>w+1e-8)fail('Não há espaço para distribuir os ferros com esse vão.');if(n>10000)fail('Quantidade muito grande. Confira as medidas.');return {n,gap:(w-n*d)/(n+1)}};
 function pack(fixed,n,piece,stock,kerf){
  if(!positive(stock)||!Number.isFinite(kerf)||kerf<0||fixed.some(x=>!positive(x))||(n&&!positive(piece)))fail('Confira as medidas das barras e dos cortes.');
- const cap=stock, length=x=>x+kerf;
+ const cap=stock, length=x=>x<=stock?Math.min(stock,x+kerf):x+kerf;
  if(fixed.some(x=>length(x)>cap+1e-8)||(n&&length(piece)>cap+1e-8))fail('Uma peça não cabe na barra de fábrica com a perda de corte. Aumente o comprimento da barra ou divida o projeto.');
  let best=null;
  const sorted=[...fixed].sort((a,b)=>b-a);
@@ -24,7 +24,7 @@ function pack(fixed,n,piece,stock,kerf){
 }
 // Optimize a batch of identical grades, keeping every piece intact.
 function packBatch(fixed,n,piece,stock,kerf){
- const len=x=>x+kerf,eps=1e-8;
+ const len=x=>x<=stock?Math.min(stock,x+kerf):x+kerf,eps=1e-8;
  if(!positive(stock)||!Number.isFinite(kerf)||kerf<0||fixed.some(x=>!positive(x))||(n&&!positive(piece)))fail('Confira as medidas das barras e dos cortes.');
  if(fixed.some(x=>len(x)>stock+eps)||(n&&len(piece)>stock+eps))fail('Uma peça não cabe na barra de fábrica com a perda de corte.');
  const counts=new Map();for(const x of fixed)counts.set(x,(counts.get(x)||0)+1);
@@ -47,7 +47,7 @@ function packBatch(fixed,n,piece,stock,kerf){
 function grade({w,h,q,d,g,stock,kerf,angle,same=false,qty=1,reinforceEvery=0}){
  if(!positive(w,h,q,d,stock)||w<=2*q||h<=2*q)fail('O quadro precisa ter espaço interno positivo.');
  const wi=w-2*q,hi=h-2*q;
- if(w+kerf>stock+1e-8||!Number.isFinite(reinforceEvery)||reinforceEvery<0)fail('Confira o comprimento da barra e o intervalo dos reforços.');
+ if(w>stock+1e-8||!Number.isFinite(reinforceEvery)||reinforceEvery<0)fail('Confira o comprimento da barra e o intervalo dos reforços.');
  const posts=[],bays=[];let start=q;
  if(reinforceEvery>0){
   if(w/reinforceEvery>10000)fail('Quantidade de reforços muito grande.');
