@@ -51,7 +51,10 @@ function grade({w,h,q,d,g,stock,kerf,angle,same=false,qty=1,reinforceEvery=0}){
  const posts=[],bays=[];let start=q;
  if(reinforceEvery>0){
   if(w/reinforceEvery>10000)fail('Quantidade de reforços muito grande.');
-  for(let x=reinforceEvery;x<w-q;x+=reinforceEvery){
+  const count=Math.max(0,Math.ceil((wi-reinforceEvery)/(reinforceEvery+q)));
+    const clear=(wi-count*q)/(count+1);
+    for(let i=1;i<=count;i++){
+    const x=q+i*clear+(i-0.5)*q;
    if(x-q/2>start+1e-8&&x+q/2<w-q-1e-8){
     const end=x-q/2;bays.push({start,width:end-start,...fit(end-start,d,g)});
     posts.push(x);start=x+q/2;

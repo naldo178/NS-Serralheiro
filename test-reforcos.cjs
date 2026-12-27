@@ -13,7 +13,7 @@ function check(p){
  for(const plan of [r.frame,r.infill].filter(Boolean))for(const b of plan.plan)assert.ok(b.cuts.reduce((s,x)=>s+x+p.kerf,0)<=p.stock+1e-6);
  return r;
 }
-const r=check(base);assert.deepEqual(r.posts,[2000,4000]);assert.equal(r.hi,920);
+const r=check(base);assert.equal(r.posts.length,2);assert.ok(r.bays.every(b=>Math.abs(b.width-r.bays[0].width)<0.001));assert.equal(r.hi,920);
 assert.equal(check({...base,w:2000}).posts.length,0);
 assert.equal(check({...base,w:4000}).posts.length,1);
 assert.equal(check({...base,w:4030}).posts.length,1);
